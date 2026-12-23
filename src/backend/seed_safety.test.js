@@ -54,3 +54,16 @@ test('article publisher requires an exact count before it can write', () => {
   assert.match(result.stderr, /requires one --expected-count/);
   assert.doesNotMatch(result.stdout, /Published \d+\//);
 });
+
+test('full-batch article publishing still requires an exact count before database access', () => {
+  const result = runScript(
+    articleSeedScript,
+    ['--confirm-publish', '--publish-all'],
+    { NODE_ENV: 'development' }
+  );
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /requires one --expected-count/);
+  assert.doesNotMatch(result.stderr, /Set SUPABASE_URL/);
+  assert.doesNotMatch(result.stdout, /Published \d+\//);
+});

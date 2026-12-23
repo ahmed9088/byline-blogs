@@ -101,6 +101,7 @@ const parseExpectedPublishCount = () => {
 
 const publishArticles = async () => {
   const confirmPublish = process.argv.includes('--confirm-publish');
+  const publishAll = process.argv.includes('--publish-all');
   const expectedCount = confirmPublish ? parseExpectedPublishCount() : null;
   const { url, serviceRoleKey, authorId } = requireDatabaseConfiguration();
   const supabase = createClient(url, serviceRoleKey, {
@@ -122,15 +123,16 @@ const publishArticles = async () => {
 
   const requiredCount = Math.max(0, TARGET_PUBLISHED_TOTAL - (publishedCount || 0));
   const availableArticles = engineeringAiArticles.filter(({ slug }) => !existingSlugs.has(slug));
-  if (availableArticles.length < requiredCount) {
+  if (!publishAll && availableArticles.length < requiredCount) {
     throw new Error(
       `Need ${requiredCount} new posts to reach ${TARGET_PUBLISHED_TOTAL}, but only ${availableArticles.length} unused articles remain. No posts were inserted.`
     );
   }
 
-  const selectedArticles = availableArticles.slice(0, requiredCount);
+  const selectedArticles = publishAll ? availableArticles : availableArticles.slice(0, requiredCount);
   if (!confirmPublish) {
-    console.log(`Preview only: ${publishedCount || 0} posts are published; ${selectedArticles.length} new articles would bring the total to ${Math.min(TARGET_PUBLISHED_TOTAL, (publishedCount || 0) + selectedArticles.length)}.`);
+    const projectedTotal = (publishedCount || 0) + selectedArticles.length;
+    console.log(`Preview only: ${publishedCount || 0} posts are published; ${selectedArticles.length} new articles would bring the total to ${publishAll ? projectedTotal : Math.min(TARGET_PUBLISHED_TOTAL, projectedTotal)}.`);
     console.log('No posts were written. Publish with --confirm-publish --expected-count <preview-count>.');
     return;
   }
@@ -195,8 +197,11 @@ const publishArticles = async () => {
     .select('id', { count: 'exact', head: true })
     .eq('status', 'published');
   if (finalCountError) throw finalCountError;
-  if ((finalCount || 0) < TARGET_PUBLISHED_TOTAL) {
-    throw new Error(`Inserted ${insertedCount} posts, but the published total is ${finalCount}; target is ${TARGET_PUBLISHED_TOTAL}.`);
+  const expectedFinalCount = publishAll
+    ? (publishedCount || 0) + selectedArticles.length
+    : TARGET_PUBLISHED_TOTAL;
+  if ((finalCount || 0) < expectedFinalCount) {
+    throw new Error(`Inserted ${insertedCount} posts, but the published total is ${finalCount}; expected at least ${expectedFinalCount}.`);
   }
 
   console.log(`Published ${insertedCount} articles. Published-post total: ${finalCount}.`);

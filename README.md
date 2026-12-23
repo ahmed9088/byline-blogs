@@ -107,6 +107,12 @@ After reviewing the preview, publish only that exact number:
 npm run seed:engineering-articles -- --confirm-publish --expected-count <preview-count>
 ```
 
+To preview and publish every unused article in the 52-record batch, even if that takes the published total above 100, use:
+```bash
+npm run seed:engineering-articles -- --publish-all
+npm run seed:engineering-articles -- --confirm-publish --publish-all --expected-count <preview-count>
+```
+
 The publisher skips existing article slugs, uses existing categories only, and stops before writing if the database state differs from the approved count. It does not create categories, users, or fake engagement counts.
 
 ### Licensed source library and explicit republication
