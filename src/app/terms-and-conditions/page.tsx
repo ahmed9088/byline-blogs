@@ -25,7 +25,7 @@ export default function TermsAndConditions() {
             Terms and Conditions
           </h1>
           <p className="text-[10px] text-neutral-450 dark:text-neutral-500">
-            Last updated: July 12, 2026
+            Last updated: December 23, 2026
           </p>
         </div>
       </div>
@@ -39,7 +39,7 @@ export default function TermsAndConditions() {
           1. Intellectual Property & Syndication
         </h2>
         <p>
-          All articles, reviews, custom graphics, layouts, and branding are the property of Byline. You may share short snippets or quote paragraphs from our publications, provided that you link back to the original article page. Full reproduction of articles without prior written consent is strictly prohibited.
+          Original articles, reviews, custom graphics, layouts, and branding created by Byline are the property of Byline. Some articles contain third-party material identified on the article page. That material remains governed by its linked license and attribution requirements, which may allow reuse and may require a change notice or share-alike licensing. Nothing in these terms restricts rights granted by a third-party license. For original Byline content, you may share short snippets or quote paragraphs if you link to the article; full reproduction requires prior written consent unless a separate license says otherwise.
         </p>
 
         <h2 className="text-base font-bold uppercase tracking-wider text-neutral-800 dark:text-neutral-200 mt-8 mb-3 font-serif border-b pb-1">

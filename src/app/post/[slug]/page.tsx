@@ -33,13 +33,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         const tags = Array.isArray(post.tags)
           ? post.tags.map((t: any) => typeof t === 'object' ? t.name : t)
           : [];
-        const authorName = post.author?.name || 'Bylines.dev Desk';
+        const isLicensedReprint = Boolean(post.seo?.sourceItemId);
+        const authorName = isLicensedReprint
+          ? post.seo?.sourceAuthor || post.seo?.sourcePublisher || 'Source contributors'
+          : post.author?.name || 'Bylines.dev Desk';
 
         return {
           title,
           description,
           keywords: tags.length > 0 ? tags : ['bylines dev', 'technical journalism', 'research'],
-          authors: [{ name: authorName, url: `${BASE_URL}/author/${post.author?._id || ''}` }],
+          authors: [isLicensedReprint
+            ? { name: authorName }
+            : { name: authorName, url: `${BASE_URL}/author/${post.author?._id || ''}` }],
           publisher: 'Bylines.dev Journal',
           alternates: {
             canonical: url,

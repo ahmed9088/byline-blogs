@@ -35,6 +35,7 @@ yarn-error.log*
 tmp/
 temp/
 *.tmp
+.local/
 
 # OS files
 Thumbs.db

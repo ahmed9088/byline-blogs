@@ -106,3 +106,43 @@ npm run build
 
 ## License
 MIT License. Created by Ahmed Saffar.
+
+### Licensed source library and explicit republication
+
+Source imports stay private in `source_items` and start as `unreviewed`; importing never creates public posts. OpenAlex is CC0 metadata-only and is excluded from article publishing.
+
+- **Common Pile News:** accepts per-record CC BY/CC BY-SA metadata. Its dataset warns that individual license metadata can be inaccurate, so verify the original source before reuse.
+- **Wikimedia:** checks live edition rights, stores an attributed extract and revision link, and does not import media.
+- **OpenAlex:** stores bibliographic metadata only; abstracts and full text are not copied.
+- **RSS:** requires explicit reuse terms and attribution. The example feed is Global Voices CC BY 3.0; third-party media is excluded.
+
+Use the project's Session Pooler URL and CA certificate for the migration; TLS verification remains enabled. Set `SUPABASE_DB_SSL_CA` to the local CA path, then run:
+
+```bash
+npm run setup:source-library
+```
+
+Preview sources first; `--confirm-import` is required for private staging writes. `WIKIMEDIA_USER_AGENT`, `LICENSED_RSS_FEEDS`, and an OpenAlex API key for large imports belong in the private `.env`, never in a `NEXT_PUBLIC_` variable.
+
+```bash
+npm run ingest:sources -- --source common-pile --limit 20
+npm run ingest:sources -- --source wikimedia --query "software engineering" --limit 20
+npm run ingest:sources -- --source openalex --query "climate adaptation" --limit 100
+npm run ingest:sources -- --source rss --limit 20
+```
+
+Public republication is a separate, deliberate command. It accepts only validated source domains, licenses, attribution, and full text; it adds visible source/license credit, labels short Wikimedia extracts as reference briefs, and marks records approved only after the public posts are verified. OpenAlex metadata remains private. Preview first, then pass the exact authorized count:
+
+```bash
+npm run publish:source-items
+npm run publish:source-items -- --confirm-publish --expected-count 135
+```
+
+This publishes licensed source text, not original reporting, and does not guarantee search impressions. Check source-specific exceptions; this workflow copies no images or other media. If credentials were ever committed, rotate them with their providers; changing this template does not remove historical Git data.
+
+Run focused source checks with:
+
+```bash
+npm run test:source-library
+npm run test:source-publishing
+```

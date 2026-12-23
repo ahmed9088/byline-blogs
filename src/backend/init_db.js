@@ -3,7 +3,7 @@ const { Client } = pkg;
 import dotenv from 'dotenv';
 dotenv.config();
 
-const dbUrl = process.env.SUPABASE_DB_URL || 'postgresql://postgres.hrzouwljojeiukgpwxpg:bylines-blogs123890%40@aws-1-ap-northeast-2.pooler.supabase.com:5432/postgres';
+const dbUrl = process.env.SUPABASE_DB_URL;
 
 const schemaSql = `
 -- Enable UUID extension
@@ -157,6 +157,10 @@ CREATE TABLE IF NOT EXISTS media (
 `;
 
 export async function initDatabase() {
+  if (!dbUrl) {
+    throw new Error('Set SUPABASE_DB_URL in the private environment before initializing the database.');
+  }
+
   console.log('[Supabase Init] Connecting to Postgres database to verify/create schema tables...');
   const client = new Client({
     connectionString: dbUrl,

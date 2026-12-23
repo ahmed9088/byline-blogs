@@ -135,7 +135,7 @@ const Footer = () => {
 
         {/* Bottom Bar */}
         <div className="border-t border-neutral-150 dark:border-zinc-900 mt-12 pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-[10px] uppercase tracking-wider text-neutral-500 font-semibold">
-          <span>&copy; {new Date().getFullYear()} Byline. All rights reserved.</span>
+          <span>&copy; {new Date().getFullYear()} Byline. Rights to original content are reserved; third-party works follow their listed licenses.</span>
           <div className="flex space-x-4">
             <Link href="/privacy-policy" className="hover:underline">Privacy</Link>
             <Link href="/terms-and-conditions" className="hover:underline">Terms</Link>

@@ -35,6 +35,10 @@ export default function PostDetails({ slug }: PostDetailsProps) {
   const geo = useGeolocation();
 
   const [post, setPost] = useState<any>(null);
+  const isLicensedReprint = Boolean(post?.seo?.sourceItemId);
+  const structuredAuthorName = isLicensedReprint
+    ? post.seo?.sourceAuthor || post.seo?.sourcePublisher || 'Source contributors'
+    : post.author?.name || 'Byline Desk';
   const [comments, setComments] = useState<any[]>([]);
   const [related, setRelated] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -506,7 +510,7 @@ export default function PostDetails({ slug }: PostDetailsProps) {
         type="article"
         publishedTime={post.publishedAt}
         modifiedTime={post.updatedAt || post.publishedAt}
-        author={post.author?.name || 'Byline Desk'}
+        author={structuredAuthorName}
         section={post.category?.name || 'Journal'}
         keywords={post.tags?.map((t: any) => typeof t === 'object' ? t.name : t)}
       />
@@ -517,7 +521,7 @@ export default function PostDetails({ slug }: PostDetailsProps) {
         image={post.featuredImage || "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634"}
         datePublished={post.publishedAt || new Date().toISOString()}
         dateModified={post.updatedAt || post.publishedAt || new Date().toISOString()}
-        authorName={post.author?.name || 'Byline Desk'}
+        authorName={structuredAuthorName}
         section={post.category?.name || 'Journal'}
         keywords={post.tags?.map((t: any) => typeof t === 'object' ? t.name : t)}
       />
@@ -596,7 +600,9 @@ export default function PostDetails({ slug }: PostDetailsProps) {
                     {(post.author?.name || "?")[0]}
                   </div>
                 )}
-                <span className="font-bold text-neutral-650 dark:text-neutral-400">By {post.author?.name}</span>
+                <span className="font-bold text-neutral-650 dark:text-neutral-400">
+                  {isLicensedReprint ? 'Republished by' : 'By'} {post.author?.name || 'Bylines Journal'}
+                </span>
                 <span>•</span>
                 <span>{new Date(post.publishedAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
                 <span>•</span>
@@ -749,7 +755,7 @@ export default function PostDetails({ slug }: PostDetailsProps) {
               </div>
             )}
             <div className="space-y-1">
-              <span className="text-[8px] uppercase tracking-widest text-neutral-400 block font-bold">About the Author</span>
+              <span className="text-[8px] uppercase tracking-widest text-neutral-400 block font-bold">{isLicensedReprint ? 'Republishing editor' : 'About the Author'}</span>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-serif text-sm font-bold text-neutral-900 dark:text-neutral-100">
                   {post.author.name}
@@ -757,7 +763,9 @@ export default function PostDetails({ slug }: PostDetailsProps) {
                 <FollowButton authorId={post.author._id} initialFollowerCount={post.author.followers?.length || 0} />
               </div>
               <p className="text-xs text-neutral-550 dark:text-neutral-400 leading-relaxed mt-1">
-                {post.author.bio || `${post.author.name} is an editorial contributor and researcher.`}
+                {isLicensedReprint
+                  ? 'This account represents the Bylines republishing contact. Original source authors and license details appear with the article.'
+                  : post.author.bio || `${post.author.name} is an editorial contributor and researcher.`}
               </p>
 
             </div>

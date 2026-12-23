@@ -7,7 +7,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "seed": "node src/backend/seed.js"
+    "seed": "node src/backend/seed.js",
+    "setup:source-library": "node src/backend/setup_source_library.js",
+    "ingest:sources": "node src/backend/ingest_sources.js",
+    "test:source-library": "node --test src/backend/source_library/source_library.test.js",
+    "test:source-publishing": "node --test src/backend/source_library/publisher.test.js",
+    "publish:source-items": "node src/backend/publish_source_items.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
@@ -45,7 +50,8 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "zod": "^4.4.3",
-    "zustand": "^5.0.14"
+    "zustand": "^5.0.14",
+    "fast-xml-parser": "^5.12.1"
   },
   "devDependencies": {
     "eslint": "^9",
