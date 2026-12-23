@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, X, Clock, TrendingUp, ArrowUpRight } from "lucide-react";
 import { postsAPI } from "../services/api";
+import { formatReadingTime } from "../lib/reading-time";
 
 const RECENT_KEY = "byline_recent_searches";
 
@@ -182,7 +183,7 @@ export default function SearchOverlay() {
                             {post.title}
                           </p>
                           <p className="text-[10px] text-neutral-400 mt-0.5">
-                            {post.category?.name} · {post.readingTime} min read
+                            {post.category?.name} · {formatReadingTime(post.readingTime)}
                           </p>
                         </div>
                         <ArrowUpRight className="w-3.5 h-3.5 text-neutral-300 group-hover:text-editorial-accent dark:group-hover:text-editorial-gold flex-shrink-0 mt-0.5 transition-colors" />

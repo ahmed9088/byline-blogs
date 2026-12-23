@@ -1,57 +1,64 @@
 import { MetadataRoute } from 'next';
+import type { ContentApiResponse, ContentCategory, ContentPost } from '../lib/content-types';
+import { getPublicApiUrl, SITE_URL } from '../lib/site';
 
 export const dynamic = 'force-dynamic';
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.bylines.dev';
-
-const getApiUrl = () => {
-  const envApi = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
-  if (envApi.startsWith('http://') || envApi.startsWith('https://')) {
-    return envApi;
+async function fetchSitemapData<T>(path: string, revalidateSeconds: number): Promise<T | null> {
+  try {
+    const response = await fetch(getPublicApiUrl(path), {
+      next: { revalidate: revalidateSeconds },
+    });
+    if (!response.ok) {
+      throw new Error(`API returned ${response.status} for ${path}`);
+    }
+    return await response.json() as T;
+  } catch (error) {
+    console.error(`Failed to load sitemap data from ${path}:`, error);
+    return null;
   }
-  return `${BASE_URL}${envApi.startsWith('/') ? '' : '/'}${envApi}`;
-};
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes: MetadataRoute.Sitemap = [
     {
-      url: BASE_URL,
+      url: SITE_URL,
       lastModified: new Date(),
       changeFrequency: 'always',
       priority: 1.0,
     },
     {
-      url: `${BASE_URL}/posts`,
+      url: `${SITE_URL}/posts`,
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.95,
     },
     {
-      url: `${BASE_URL}/category`,
+      url: `${SITE_URL}/category`,
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
-      url: `${BASE_URL}/about`,
+      url: `${SITE_URL}/about`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.6,
     },
     {
-      url: `${BASE_URL}/contact`,
+      url: `${SITE_URL}/contact`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.5,
     },
     {
-      url: `${BASE_URL}/privacy-policy`,
+      url: `${SITE_URL}/privacy-policy`,
       lastModified: new Date(),
       changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
-      url: `${BASE_URL}/terms-and-conditions`,
+      url: `${SITE_URL}/terms-and-conditions`,
       lastModified: new Date(),
       changeFrequency: 'yearly',
       priority: 0.3,
@@ -59,56 +66,46 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const apiUrl = getApiUrl();
-    const [postsRes, catRes, tagsRes] = await Promise.all([
-      fetch(`${apiUrl}/posts?status=published&limit=200`, { next: { revalidate: 60 } }).catch(() => null),
-      fetch(`${apiUrl}/categories`, { next: { revalidate: 3600 } }).catch(() => null),
-      fetch(`${apiUrl}/tags`, { next: { revalidate: 3600 } }).catch(() => null)
+    const [postsData, catData, tagsData] = await Promise.all([
+      fetchSitemapData<ContentApiResponse<ContentPost>>('/posts?status=published&limit=200', 60),
+      fetchSitemapData<ContentApiResponse<ContentCategory>>('/categories', 3600),
+      fetchSitemapData<ContentApiResponse<{ slug: string; updatedAt?: string }>>('/tags', 3600),
     ]);
 
-    if (postsRes && postsRes.ok) {
-      const postsData = await postsRes.json();
-      if (postsData.success && Array.isArray(postsData.posts)) {
-        postsData.posts.forEach((post: any) => {
-          routes.push({
-            url: `${BASE_URL}/post/${post.slug}`,
-            lastModified: post.updatedAt ? new Date(post.updatedAt) : new Date(post.publishedAt || Date.now()),
-            changeFrequency: 'weekly',
-            priority: post.isFeatured ? 0.9 : 0.8,
-          });
+    if (postsData?.success && Array.isArray(postsData.posts)) {
+      postsData.posts.forEach((post) => {
+        routes.push({
+          url: `${SITE_URL}/post/${post.slug}`,
+          lastModified: post.updatedAt ? new Date(post.updatedAt) : new Date(post.publishedAt || Date.now()),
+          changeFrequency: 'weekly',
+          priority: post.isFeatured ? 0.9 : 0.8,
         });
-      }
+      });
     }
 
-    if (catRes && catRes.ok) {
-      const catData = await catRes.json();
-      if (catData.success && Array.isArray(catData.categories)) {
-        catData.categories.forEach((cat: any) => {
-          routes.push({
-            url: `${BASE_URL}/category/${cat.slug}`,
-            lastModified: new Date(),
-            changeFrequency: 'daily',
-            priority: 0.85,
-          });
+    if (catData?.success && Array.isArray(catData.categories)) {
+      catData.categories.forEach((cat) => {
+        routes.push({
+          url: `${SITE_URL}/category/${cat.slug}`,
+          lastModified: cat.updatedAt ? new Date(cat.updatedAt) : undefined,
+          changeFrequency: 'daily',
+          priority: 0.85,
         });
-      }
+      });
     }
 
-    if (tagsRes && tagsRes.ok) {
-      const tagsData = await tagsRes.json();
-      if (tagsData.success && Array.isArray(tagsData.tags)) {
-        tagsData.tags.forEach((tag: any) => {
-          routes.push({
-            url: `${BASE_URL}/tag/${tag.slug}`,
-            lastModified: new Date(),
-            changeFrequency: 'weekly',
-            priority: 0.7,
-          });
+    if (tagsData?.success && Array.isArray(tagsData.tags)) {
+      tagsData.tags.forEach((tag) => {
+        routes.push({
+          url: `${SITE_URL}/tag/${tag.slug}`,
+          lastModified: tag.updatedAt ? new Date(tag.updatedAt) : undefined,
+          changeFrequency: 'weekly',
+          priority: 0.7,
         });
-      }
+      });
     }
-  } catch (err) {
-    console.error('Error generating dynamic sitemap:', err);
+  } catch (error) {
+    console.error('Error generating dynamic sitemap:', error);
   }
 
   return routes;

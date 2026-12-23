@@ -1,73 +1,89 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import CategoryArchiveClient from '../../../components/CategoryArchiveClient';
+import type { ContentCategory, ContentPost } from '../../../lib/content-types';
+import { getPublicApiData } from '../../../lib/public-content';
+import { SITE_URL } from '../../../lib/site';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://bylines.dev';
-
-const getApiUrl = () => {
-  const envApi = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
-  if (envApi.startsWith('http://') || envApi.startsWith('https://')) {
-    return envApi;
-  }
-  return `${BASE_URL}${envApi.startsWith('/') ? '' : '/'}${envApi}`;
-};
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
 
-  try {
-    const apiUrl = getApiUrl();
-    const res = await fetch(`${apiUrl}/categories`, { next: { revalidate: 3600 } });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.success && Array.isArray(data.categories)) {
-        const category = data.categories.find((c: any) => c.slug === slug);
-        if (category) {
-          const title = `${category.name} Section Archive | Bylines.dev`;
-          const description = category.description || `Browse curated technical essays, research reports, and analysis in ${category.name}.`;
-          const url = `${BASE_URL}/category/${slug}`;
+  const data = await getPublicApiData<ContentCategory>('/categories', 3600);
+  const category = data?.categories?.find((item) => item.slug === slug);
+  if (category) {
+    const title = `${category.name} Section Archive`;
+    const description = category.description || `Browse curated technical essays, research reports, and analysis in ${category.name}.`;
+    const url = `${SITE_URL}/category/${slug}`;
 
-          return {
-            title,
-            description,
-            alternates: {
-              canonical: url,
-            },
-            openGraph: {
-              type: 'website',
-              url,
-              title,
-              description,
-              siteName: 'Bylines.dev Journal',
-            },
-            twitter: {
-              card: 'summary_large_image',
-              title,
-              description,
-            },
-          };
-        }
-      }
-    }
-  } catch (err) {
-    console.error('Category metadata error:', err);
+    return {
+      title,
+      description,
+      alternates: {
+        canonical: url,
+      },
+      openGraph: {
+        type: 'website',
+        url,
+        title: `${title} | Bylines Journal`,
+        description,
+        siteName: 'Bylines.dev Journal',
+      },
+      twitter: {
+        card: 'summary_large_image',
+        title,
+        description,
+      },
+    };
   }
 
   const fallbackName = slug.replace(/-/g, ' ');
   return {
-    title: `${fallbackName} | Bylines.dev`,
+    title: `${fallbackName} Section Archive`,
     description: `Explore published articles and research papers in ${fallbackName}.`,
     alternates: {
-      canonical: `${BASE_URL}/category/${slug}`,
+      canonical: `${SITE_URL}/category/${slug}`,
     },
   };
 }
 
 export default async function CategoryPage({ params }: PageProps) {
   const resolvedParams = await params;
-  return <CategoryArchiveClient slug={resolvedParams.slug} />;
+  const { slug } = resolvedParams;
+  const [categoriesData, postsData] = await Promise.all([
+    getPublicApiData<ContentCategory>('/categories', 3600),
+    getPublicApiData<ContentPost>(
+      `/posts?category=${encodeURIComponent(slug)}&status=published&limit=30`,
+      60,
+    ),
+  ]);
+
+  const category = categoriesData?.categories?.find((item) => item.slug === slug);
+  if (Array.isArray(categoriesData?.categories) && !category) notFound();
+
+  const initialCategory = category || {
+    _id: '',
+    name: slug.replace(/-/g, ' '),
+    slug,
+    description: '',
+  };
+  const posts = Array.isArray(postsData?.posts)
+    ? postsData.posts.map((post) => ({
+        _id: post._id,
+        title: post.title,
+        slug: post.slug,
+        summary: post.summary,
+        featuredImage: post.featuredImage,
+        category: post.category,
+        author: post.author,
+        readingTime: post.readingTime,
+        isPremium: post.isPremium,
+      }))
+    : [];
+
+  return <CategoryArchiveClient slug={slug} initialCategory={initialCategory} initialPosts={posts} />;
 }

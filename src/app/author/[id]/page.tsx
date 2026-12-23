@@ -8,6 +8,7 @@ import { Clock, User, Heart, MessageSquare, BookOpen } from 'lucide-react';
 import SEOHead from '../../../components/SEOHead';
 import FollowButton from '../../../components/FollowButton';
 import { motion, AnimatePresence } from 'framer-motion';
+import { formatReadingTime } from '../../../lib/reading-time';
 
 export default function AuthorProfile() {
   const { id } = useParams();
@@ -163,7 +164,7 @@ export default function AuthorProfile() {
                         </p>
                       </div>
                       <div className="flex items-center space-x-3 text-[10px] text-neutral-450 dark:text-neutral-500 font-sans pt-4 mt-4 border-t border-neutral-100 dark:border-neutral-900">
-                        <span className="flex items-center"><Clock className="w-3.5 h-3.5 mr-1 text-editorial-accent" /> {post.readingTime} min read</span>
+                        <span className="flex items-center"><Clock className="w-3.5 h-3.5 mr-1 text-editorial-accent" /> {formatReadingTime(post.readingTime)}</span>
                       </div>
                     </article>
                   ))}

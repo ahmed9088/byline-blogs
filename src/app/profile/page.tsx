@@ -10,6 +10,7 @@ import {
   CreditCard, Loader2, Lock, X, Sparkles, AlertCircle, BarChart3, 
   Clock, Calendar, Palette 
 } from 'lucide-react';
+import { getReadingTimeMinutes } from '../../lib/reading-time';
 
 export default function ProfilePage() {
   const { user, updateProfile } = useAuth();
@@ -52,7 +53,7 @@ export default function ProfilePage() {
       const history = JSON.parse(localStorage.getItem('reading_history') || '[]');
       setReadingHistory(history);
 
-      const totalTime = history.reduce((sum: number, item: any) => sum + (item.readingTime || 5), 0);
+      const totalTime = history.reduce((sum: number, item: any) => sum + getReadingTimeMinutes(item.readingTime), 0);
       setTotalReadingTime(totalTime);
 
       const categoriesCount: Record<string, number> = {};

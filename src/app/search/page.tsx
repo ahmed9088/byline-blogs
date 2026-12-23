@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { postsAPI, categoriesAPI, tagsAPI } from '../../services/api';
 import { Clock, Search, SlidersHorizontal, Eye } from 'lucide-react';
 import SEOHead from '../../components/SEOHead';
+import { formatReadingTime } from '../../lib/reading-time';
 
 function SearchContent() {
   const searchParams = useSearchParams();
@@ -235,7 +236,7 @@ function SearchContent() {
                     </div>
                     <div className="flex items-center justify-between text-[9px] text-neutral-450 font-sans pt-3 mt-3 border-t border-neutral-100 dark:border-neutral-900">
                       <span>By {post.author?.name}</span>
-                      <span className="flex items-center"><Clock className="w-3.5 h-3.5 mr-1" /> {post.readingTime} min</span>
+                      <span className="flex items-center"><Clock className="w-3.5 h-3.5 mr-1" /> {formatReadingTime(post.readingTime)}</span>
                     </div>
                   </article>
                 ))}

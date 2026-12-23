@@ -8,6 +8,8 @@ import { AuthProvider } from "../context/AuthContext";
 import { ToastProvider } from "../context/ToastContext";
 import ClientLayoutWrapper from "../components/ClientLayoutWrapper";
 import { WebSiteJSONLD, OrganizationJSONLD } from "../components/JSONLD";
+import { SITE_URL } from "../lib/site";
+import { getPublicCategories } from "../lib/public-content";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -18,7 +20,7 @@ const inter = Inter({
 const sourceSerif = Source_Serif_4({
   variable: "--font-source-serif",
   subsets: ["latin"],
-  weight: ["400", "600"],
+  weight: ["400", "600", "700"],
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -29,8 +31,8 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+    { media: "(prefers-color-scheme: light)", color: "#f8f7f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#191916" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -38,7 +40,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://www.bylines.dev"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Bylines Journal — Independent Technical & Editorial Publishing",
     template: "%s | Bylines Journal",
@@ -58,7 +60,7 @@ export const metadata: Metadata = {
     "developer journalism",
     "tech publishing",
   ],
-  authors: [{ name: "Bylines Editorial Board", url: "https://www.bylines.dev" }],
+  authors: [{ name: "Bylines Editorial Board", url: SITE_URL }],
   creator: "Bylines Journal",
   publisher: "Bylines Media",
   verification: {
@@ -79,7 +81,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://www.bylines.dev",
+    url: SITE_URL,
     siteName: "Bylines Journal",
     title: "Bylines Journal — Independent Technical & Editorial Publishing",
     description: "Expert-driven engineering papers, technical journalism, and research reports covering systems architecture, AI models, cybersecurity, and design.",
@@ -101,9 +103,9 @@ export const metadata: Metadata = {
     images: ["https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=1200&h=630&q=80"],
   },
   alternates: {
-    canonical: "https://www.bylines.dev",
+    canonical: SITE_URL,
     types: {
-      "application/rss+xml": "https://www.bylines.dev/feed.xml",
+      "application/rss+xml": `${SITE_URL}/feed.xml`,
     },
   },
   icons: {
@@ -119,11 +121,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const categories = await getPublicCategories();
+
   return (
     <html
       lang="en"
@@ -138,11 +142,11 @@ export default function RootLayout({
         <link rel="icon" type="image/svg+xml" href="/icon.svg" />
         <link rel="icon" type="image/png" sizes="32x32" href="/icon.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-        <link rel="alternate" type="application/rss+xml" title="Bylines.dev RSS Feed" href="https://bylines.dev/feed.xml" />
+        <link rel="alternate" type="application/rss+xml" title="Bylines.dev RSS Feed" href={`${SITE_URL}/feed.xml`} />
         <WebSiteJSONLD />
         <OrganizationJSONLD />
       </head>
-      <body className="min-h-full flex flex-col bg-grid-dots">
+      <body className="min-h-full flex flex-col editorial-paper">
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -170,7 +174,7 @@ export default function RootLayout({
         <AuthProvider>
           <ThemeProvider>
             <ToastProvider>
-              <ClientLayoutWrapper>{children}</ClientLayoutWrapper>
+              <ClientLayoutWrapper initialCategories={categories || []}>{children}</ClientLayoutWrapper>
             </ToastProvider>
           </ThemeProvider>
         </AuthProvider>

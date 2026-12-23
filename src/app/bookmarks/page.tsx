@@ -9,6 +9,7 @@ import Breadcrumbs from "../../components/Breadcrumbs";
 import { SkeletonCard } from "../../components/Skeleton";
 import { useToast } from "../../context/ToastContext";
 import ProtectedRoute from "../../components/ProtectedRoute";
+import { formatReadingTime } from "../../lib/reading-time";
 
 function BookmarksContent() {
   const [bookmarks, setBookmarks] = useState<any[]>([]);
@@ -131,7 +132,7 @@ function BookmarksContent() {
                   <span>By {post.author?.name}</span>
                   <span>•</span>
                   <span className="flex items-center">
-                    <Clock className="w-3 h-3 mr-1" /> {post.readingTime} min
+                    <Clock className="w-3 h-3 mr-1" /> {formatReadingTime(post.readingTime)}
                   </span>
                 </div>
                 <button

@@ -8,6 +8,7 @@ import { Clock, Rss, ArrowRight, Star, UserPlus } from 'lucide-react';
 import SEOHead from '../../components/SEOHead';
 import { SkeletonCard } from '../../components/Skeleton';
 import FollowButton from '../../components/FollowButton';
+import { formatReadingTime } from '../../lib/reading-time';
 
 export default function FollowerFeed() {
   const { user } = useAuth();
@@ -147,7 +148,7 @@ export default function FollowerFeed() {
                   </div>
                   <div className="flex items-center justify-between text-[9px] text-neutral-450 dark:text-neutral-500 font-sans pt-4 mt-4 border-t border-neutral-100 dark:border-neutral-900">
                     <span className="font-bold hover:text-editorial-accent">By {post.author?.name}</span>
-                    <span className="flex items-center"><Clock className="w-3.5 h-3.5 mr-1 text-editorial-accent" /> {post.readingTime} min read</span>
+                    <span className="flex items-center"><Clock className="w-3.5 h-3.5 mr-1 text-editorial-accent" /> {formatReadingTime(post.readingTime)}</span>
                   </div>
                 </article>
               ))}

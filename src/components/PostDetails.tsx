@@ -17,31 +17,32 @@ import LikeButton from './LikeButton';
 import BookmarkButton from './BookmarkButton';
 import SharePanel from './SharePanel';
 import ReactionBar from './ReactionBar';
-import WhoIsReading from './WhoIsReading';
 import FollowButton from './FollowButton';
 import CommentLike from './CommentLike';
 import MentionInput from './MentionInput';
-
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.bylines.dev';
+import type { ContentPost } from '../lib/content-types';
+import { SITE_URL } from '../lib/site';
+import { formatReadingTime } from '../lib/reading-time';
 
 interface PostDetailsProps {
   slug: string;
+  initialPost: ContentPost;
+  initialRelated: ContentPost[];
 }
 
-export default function PostDetails({ slug }: PostDetailsProps) {
+export default function PostDetails({ slug, initialPost, initialRelated }: PostDetailsProps) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const geo = useGeolocation();
 
-  const [post, setPost] = useState<any>(null);
+  const [post, setPost] = useState<any>(initialPost);
   const isLicensedReprint = Boolean(post?.seo?.sourceItemId);
   const structuredAuthorName = isLicensedReprint
     ? post.seo?.sourceAuthor || post.seo?.sourcePublisher || 'Source contributors'
     : post.author?.name || 'Byline Desk';
   const [comments, setComments] = useState<any[]>([]);
-  const [related, setRelated] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [related, setRelated] = useState<any[]>(initialRelated);
+  const [loading, setLoading] = useState(!initialPost);
 
   // Likes & Bookmarks
   const [liked, setLiked] = useState(false);
@@ -125,10 +126,12 @@ export default function PostDetails({ slug }: PostDetailsProps) {
   // Load details
   useEffect(() => {
     const fetchPostDetails = async () => {
-      setLoading(true);
+      if (!initialPost) setLoading(true);
       setPaywallBlocked(false);
       try {
-        const response = await postsAPI.getPostBySlug(slug);
+        const response = initialPost
+          ? { data: { success: true, post: initialPost, related: initialRelated } }
+          : await postsAPI.getPostBySlug(slug);
         if (response.data.success) {
           const fetchedPost = response.data.post;
           setPost(fetchedPost);
@@ -211,7 +214,7 @@ export default function PostDetails({ slug }: PostDetailsProps) {
       }
     };
     fetchPostDetails();
-  }, [slug, user]);
+  }, [slug, user, initialPost, initialRelated]);
 
   // TTS Read-Aloud Controls
   const handlePlayTTS = () => {
@@ -573,7 +576,6 @@ export default function PostDetails({ slug }: PostDetailsProps) {
                 <Link href={`/category/${post.category?.slug}`} className="text-[9px] uppercase tracking-widest text-editorial-accent dark:text-editorial-gold font-bold">
                   {post.category?.name}
                 </Link>
-                <WhoIsReading postId={post._id} />
               </div>
               {post.isPremium && (
                 <span className="inline-flex items-center gap-1 text-[8px] uppercase tracking-wider font-extrabold px-2.5 py-0.5 bg-amber-50 text-amber-705 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-250/50 rounded-full">
@@ -583,11 +585,11 @@ export default function PostDetails({ slug }: PostDetailsProps) {
             </div>
 
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight font-serif text-neutral-900 dark:text-neutral-50 tracking-tight">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold leading-[1.05] font-serif text-neutral-900 dark:text-neutral-50 tracking-tight">
               {post.title}
             </h1>
             
-            <p className="text-base md:text-lg italic text-neutral-500 dark:text-neutral-400 leading-relaxed font-serif pt-1">
+            <p className="text-lg md:text-xl text-neutral-600 dark:text-neutral-300 leading-relaxed font-serif pt-1">
               {post.summary}
             </p>
 
@@ -606,7 +608,7 @@ export default function PostDetails({ slug }: PostDetailsProps) {
                 <span>•</span>
                 <span>{new Date(post.publishedAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
                 <span>•</span>
-                <span>{post.readingTime} min read</span>
+                <span>{formatReadingTime(post.readingTime)}</span>
               </div>
 
               {/* TTS Read-Aloud */}
@@ -755,7 +757,9 @@ export default function PostDetails({ slug }: PostDetailsProps) {
               </div>
             )}
             <div className="space-y-1">
-              <span className="text-[8px] uppercase tracking-widest text-neutral-400 block font-bold">{isLicensedReprint ? 'Republishing editor' : 'About the Author'}</span>
+              <span className="text-[8px] uppercase tracking-widest text-neutral-400 block font-bold">
+                {isLicensedReprint ? 'Republishing editor' : 'About the Author'}
+              </span>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-serif text-sm font-bold text-neutral-900 dark:text-neutral-100">
                   {post.author.name}

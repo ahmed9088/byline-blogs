@@ -2,19 +2,18 @@ import React from "react";
 import type { Metadata } from "next";
 import SEOHead from "../../components/SEOHead";
 import Breadcrumbs from "../../components/Breadcrumbs";
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.bylines.dev';
+import { SITE_URL } from "../../lib/site";
 
 export const metadata: Metadata = {
   title: "About Us & Editorial Policies — Bylines.dev Journal",
   description: "Learn about the mission, editorial standards, corrections policy, and publishing ethics of Bylines.dev.",
   alternates: {
-    canonical: `${BASE_URL}/about`,
+    canonical: `${SITE_URL}/about`,
   },
   openGraph: {
     title: "About Us & Editorial Policies — Bylines.dev Journal",
     description: "Learn about the mission, editorial standards, corrections policy, and publishing ethics of Bylines.dev.",
-    url: `${BASE_URL}/about`,
+    url: `${SITE_URL}/about`,
     type: "website",
   },
 };
@@ -25,7 +24,7 @@ export default function AboutPage() {
       <SEOHead
         title="About Us & Publication Policies"
         description="Learn about the mission, history, corrections policy, and editorial standards of Bylines.dev."
-        url={`${BASE_URL}/about`}
+        url={`${SITE_URL}/about`}
       />
 
       <div className="flex flex-col gap-1">

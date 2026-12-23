@@ -11,6 +11,19 @@ dotenv.config();
 
 const seedData = async () => {
   try {
+    if (process.env.NODE_ENV !== 'development') {
+      throw new Error('The destructive seed is restricted to NODE_ENV=development.');
+    }
+    if (!process.argv.includes('--confirm-reset')) {
+      throw new Error('This seed deletes existing data. Rerun with --confirm-reset only against a disposable development database.');
+    }
+
+    const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+    const authorPassword = process.env.SEED_AUTHOR_PASSWORD;
+    if (!adminPassword || !authorPassword) {
+      throw new Error('Set SEED_ADMIN_PASSWORD and SEED_AUTHOR_PASSWORD in the private development environment.');
+    }
+
     console.log('Connecting to Supabase for ultra-premium bulk seeding...');
     await connectDB();
     console.log('Database connected.');
@@ -29,7 +42,7 @@ const seedData = async () => {
     const admin = await User.create({
       name: 'Alexander Sterling',
       email: 'admin@byline.com',
-      password: 'adminpassword123',
+      password: adminPassword,
       role: 'Super Admin',
       bio: 'Alexander Sterling is the editor-in-chief of Byline, focusing on publishing systems, media economics, and editorial philosophy.',
       profileImage: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
@@ -39,7 +52,7 @@ const seedData = async () => {
     const authorClara = await User.create({
       name: 'Clara Vance',
       email: 'clara@byline.com',
-      password: 'authorpassword123',
+      password: authorPassword,
       role: 'Author',
       bio: 'Clara Vance is a senior software architect and tech journalist specializing in distributed systems, database scaling, and clean code paradigms.',
       profileImage: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
@@ -49,7 +62,7 @@ const seedData = async () => {
     const authorJulian = await User.create({
       name: 'Julian Thorne',
       email: 'julian@byline.com',
-      password: 'authorpassword123',
+      password: authorPassword,
       role: 'Author',
       bio: 'Julian Thorne is an essayist and design critic covering modern typography, grid systems, urban architecture, and digital product aesthetics.',
       profileImage: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
@@ -59,7 +72,7 @@ const seedData = async () => {
     const authorElena = await User.create({
       name: 'Dr. Elena Rostova',
       email: 'elena@byline.com',
-      password: 'authorpassword123',
+      password: authorPassword,
       role: 'Author',
       bio: 'Dr. Elena Rostova is a neuroscientist and artificial intelligence researcher investigating cognitive neural models, deep tech, and bio-engineering.',
       profileImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
@@ -69,7 +82,7 @@ const seedData = async () => {
     const authorMarcus = await User.create({
       name: 'Marcus Chen',
       email: 'marcus@byline.com',
-      password: 'authorpassword123',
+      password: authorPassword,
       role: 'Author',
       bio: 'Marcus Chen is an investigative journalist and fintech macro-analyst focusing on venture capital, global trade, and economic infrastructure.',
       profileImage: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
@@ -548,21 +561,17 @@ const seedData = async () => {
         isSticky: i === 0,
         isPremium: i % 3 === 0,
         seo: {
-          metaTitle: `${title} — Byline Journal`,
+          metaTitle: `${title} | Bylines Journal`,
           metaDescription: art.summary
         },
-        viewsCount: Math.floor(Math.random() * 850) + 120,
-        likesCount: Math.floor(Math.random() * 190) + 25,
-        bookmarksCount: Math.floor(Math.random() * 60) + 5
+        viewsCount: 0,
+        likesCount: 0,
+        bookmarksCount: 0
       });
     }
 
     await Post.create(postsData);
     console.log(`Ultra-premium seeding completed! Successfully created ${postsData.length} unique articles across ${categories.length} categories!`);
-    console.log('--- ADMIN DEFAULT ACCOUNT CREDENTIALS ---');
-    console.log('Super Admin Username: admin@byline.com');
-    console.log('Password: adminpassword123');
-    console.log('----------------------------------------');
     process.exit(0);
   } catch (error) {
     console.error('Seeding failed:', error.message);

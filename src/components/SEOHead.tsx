@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from 'react';
+import { SITE_URL } from '../lib/site';
 
 interface SEOHeadProps {
   title: string;
@@ -33,7 +34,7 @@ export default function SEOHead({
     const siteTitle = title.includes('Bylines') ? title : `${title} | Bylines Journal`;
     document.title = siteTitle;
 
-    const currentUrl = url || (typeof window !== 'undefined' ? window.location.href : (process.env.NEXT_PUBLIC_SITE_URL || 'https://bylines.dev'));
+    const currentUrl = url || (typeof window !== 'undefined' ? `${SITE_URL}${window.location.pathname}` : SITE_URL);
 
     // Helper to set or create meta tag
     const setMeta = (nameAttr: string, attrValue: string, content: string) => {

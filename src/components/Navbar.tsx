@@ -2,26 +2,24 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { categoriesAPI, settingsAPI } from '../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Sun, Moon, AlignLeft, User, LogOut, 
   LayoutDashboard, X, ChevronDown, 
-  Sparkles, BookOpen, PenSquare, ArrowRight,
+  PenSquare, ArrowRight,
   Layers
 } from 'lucide-react';
 import SearchOverlay from './SearchOverlay';
 import NotificationBell from './NotificationBell';
 import BylinesLogo from './BylinesLogo';
+import type { ContentCategory } from '../lib/content-types';
 
-const Navbar = () => {
+const Navbar = ({ initialCategories }: { initialCategories: ContentCategory[] }) => {
   const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
-  const [categories, setCategories] = useState<any[]>([]);
-  const [siteName, setSiteName] = useState('Byline');
+  const [categories] = useState(initialCategories);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -29,24 +27,6 @@ const Navbar = () => {
   
   const profileRef = useRef<HTMLDivElement>(null);
   const categoriesRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const fetchNavbarData = async () => {
-      try {
-        const catRes = await categoriesAPI.getCategories();
-        if (catRes.data.success) {
-          setCategories(catRes.data.categories);
-        }
-        const settingsRes = await settingsAPI.getSettings();
-        if (settingsRes.data.success && settingsRes.data.settings.siteName) {
-          setSiteName(settingsRes.data.settings.siteName);
-        }
-      } catch (err: any) {
-        console.error('Navbar data fetch error:', err.message);
-      }
-    };
-    fetchNavbarData();
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -87,11 +67,10 @@ const Navbar = () => {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-6 text-xs uppercase tracking-wider font-semibold text-neutral-600 dark:text-neutral-400">
+          <div className="hidden xl:flex items-center space-x-5 text-xs uppercase tracking-wide font-semibold text-neutral-600 dark:text-neutral-400">
             <Link href="/" className="hover:text-editorial-accent dark:hover:text-editorial-gold transition-colors">Home</Link>
-            <Link href="/daily-news" className="hover:text-editorial-accent dark:hover:text-editorial-gold transition-colors flex items-center gap-1 text-editorial-accent dark:text-editorial-gold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Daily Wire</span>
+            <Link href="/daily-news" className="hover:text-editorial-accent dark:hover:text-editorial-gold transition-colors">
+              Dispatches
             </Link>
             <Link href="/posts" className="hover:text-editorial-accent dark:hover:text-editorial-gold transition-colors">Latest</Link>
             {user && (
@@ -104,7 +83,7 @@ const Navbar = () => {
                 onClick={() => setCategoriesMenuOpen(!categoriesMenuOpen)}
                 className="flex items-center space-x-1 hover:text-editorial-accent dark:hover:text-editorial-gold transition-colors focus:outline-none uppercase"
               >
-                <span>Categories ({categories.length || 15})</span>
+                <span>Topics</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-250 ${categoriesMenuOpen ? 'rotate-180' : ''}`} />
               </button>
 
@@ -121,7 +100,7 @@ const Navbar = () => {
                       <div className="flex items-center gap-2">
                         <Layers className="w-4 h-4 text-editorial-accent" />
                         <span className="font-sans text-xs tracking-wider uppercase text-neutral-900 dark:text-neutral-100 font-bold">
-                          Explore All Publication Sections ({categories.length})
+                          Browse editorial topics
                         </span>
                       </div>
                       <Link 
@@ -158,7 +137,7 @@ const Navbar = () => {
                     </div>
 
                     <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-900 flex justify-between items-center text-xs">
-                      <span className="text-neutral-400">Curated editorial streams updated daily</span>
+                      <span className="text-neutral-400">Explore subjects across the journal</span>
                       <Link
                         href="/category"
                         onClick={() => setCategoriesMenuOpen(false)}
@@ -185,7 +164,7 @@ const Navbar = () => {
           </div>
 
           {/* Right Action Items */}
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden xl:flex items-center space-x-4">
             <SearchOverlay />
             <NotificationBell />
 
@@ -194,6 +173,7 @@ const Navbar = () => {
               onClick={toggleTheme}
               className="p-2 rounded-full hover:bg-neutral-100 dark:hover:bg-zinc-800 text-neutral-600 dark:text-neutral-350 transition-colors"
               title="Toggle theme"
+              aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -267,10 +247,11 @@ const Navbar = () => {
           </div>
 
           {/* Mobile hamburger menu button */}
-          <div className="flex md:hidden items-center space-x-3">
+          <div className="flex xl:hidden items-center space-x-3">
             <button
               onClick={toggleTheme}
               className="p-2 rounded-full text-neutral-500 dark:text-neutral-450"
+              aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -278,6 +259,8 @@ const Navbar = () => {
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 text-neutral-600 dark:text-neutral-350"
               aria-label="Toggle Navigation Menu"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <AlignLeft className="w-5 h-5" />}
             </button>
@@ -287,13 +270,14 @@ const Navbar = () => {
 
       {/* Mobile Drawer Menu - 100% Fully Responsive */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-neutral-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl px-4 py-4 space-y-4 max-h-[85vh] overflow-y-auto font-sans">
+        <div id="mobile-navigation" className="xl:hidden border-t border-neutral-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-4 py-4 space-y-4 max-h-[85vh] overflow-y-auto font-sans">
           <div className="w-full">
             <SearchOverlay />
           </div>
 
           <div className="flex flex-col space-y-2 text-xs uppercase tracking-wider font-semibold text-neutral-700 dark:text-neutral-300">
             <Link href="/" onClick={() => setMobileMenuOpen(false)} className="py-2 px-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-zinc-900">Home</Link>
+            <Link href="/daily-news" onClick={() => setMobileMenuOpen(false)} className="py-2 px-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-zinc-900">Dispatches</Link>
             <Link href="/posts" onClick={() => setMobileMenuOpen(false)} className="py-2 px-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-zinc-900">Latest Articles</Link>
             
             {/* Mobile Expandable Categories */}
@@ -302,7 +286,7 @@ const Navbar = () => {
                 onClick={() => setMobileCategoriesOpen(!mobileCategoriesOpen)}
                 className="w-full flex items-center justify-between py-2 px-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-zinc-900 text-editorial-accent dark:text-editorial-gold font-bold"
               >
-                <span>Categories ({categories.length || 15})</span>
+                <span>Browse topics</span>
                 <ChevronDown className={`w-4 h-4 transition-transform ${mobileCategoriesOpen ? 'rotate-180' : ''}`} />
               </button>
 

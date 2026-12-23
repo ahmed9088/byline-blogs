@@ -76,20 +76,83 @@ JWT_SECRET=your_super_secure_jwt_secret_key
 NODE_ENV=development
 ```
 
+If a database credential or JWT secret was ever committed, rotate it with its provider; removing it from the current files does not remove it from Git history.
+
 ### 2. Install Dependencies
 ```bash
 npm install
 ```
 
-### 3. Seed Initial Database Content (Optional)
+### 3. Optional local database reset (Destructive)
+
+The legacy seed deletes existing users, posts, comments, categories, tags, and settings. Use it only against a disposable development database. It requires `NODE_ENV=development`, private `SEED_ADMIN_PASSWORD` and `SEED_AUTHOR_PASSWORD` values, and explicit confirmation:
+
 ```bash
-npm run seed
+npm run seed -- --confirm-reset
 ```
 
-**Default Credentials:**
-* **Super Admin:** `admin@byline.com` / `adminpassword123`
-* **Author Clara:** `clara@byline.com` / `authorpassword123`
-* **Author Julian:** `julian@byline.com` / `authorpassword123`
+### Add Engineering Articles Safely
+The additive article publisher can bring the published-post total up to 100 without deleting or replacing existing content. First validate the 52 article records:
+```bash
+npm run validate:engineering-articles
+```
+
+For a read-only publication preview, configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `ENGINEERING_ARTICLES_AUTHOR_ID` in your local, uncommitted `.env`. The author ID must belong to an existing user whose role is `Author`. Keep the service-role key private and never paste it into chat. Preview the exact number of eligible new articles:
+```bash
+npm run seed:engineering-articles
+```
+
+After reviewing the preview, publish only that exact number:
+```bash
+npm run seed:engineering-articles -- --confirm-publish --expected-count <preview-count>
+```
+
+The publisher skips existing article slugs, uses existing categories only, and stops before writing if the database state differs from the approved count. It does not create categories, users, or fake engagement counts.
+
+### Licensed source library and explicit republication
+
+The source importer keeps material in a private `source_items` table and never publishes automatically. Imported items start as `unreviewed`. OpenAlex records are metadata-only and are never converted into article posts.
+
+* **Common Pile News:** reads `common-pile/news_filtered` in small batches and accepts only per-record CC BY 3.0/4.0 or CC BY-SA 3.0/4.0 license metadata. The dataset maintainers note that license metadata can be inaccurate, so review the original source and terms before reuse.
+* **Wikimedia:** searches the requested Wikipedia language edition, checks that edition's live rights metadata, and stores the introductory text with a revision link and contributor attribution. Only CC BY-SA 3.0/4.0 text is accepted; images and other media are not imported.
+* **OpenAlex:** stores CC0 bibliographic metadata only (IDs, title, authors, venue, topics, and citation metadata). Abstracts and article text are deliberately not copied.
+* **RSS:** requires a feed URL, its license and terms page, attribution instructions, and explicit confirmation of commercial reuse, redistribution, and derivative rights. The `.env.example` feed is Global Voices; its stated CC BY 3.0 terms exclude third-party images and media, which this importer does not collect. Confirm current terms and any item-level exceptions before using a feed.
+
+Copy `.env.example` to a private `.env`, replace all placeholders, and keep `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_DB_URL` server-side only. For the migration, use the same project's Session Pooler URL and download that project's CA certificate from **Database Settings → SSL Configuration**. Save the PEM file as `.local/supabase-ca.crt`; `.local/` is git-ignored. Set `SUPABASE_DB_SSL_CA=.local/supabase-ca.crt`. The migration verifies the TLS certificate and will not disable verification. To create the private table, run:
+
+```bash
+npm run setup:source-library
+```
+
+Preview imports first; no database write happens without `--confirm-import`:
+
+```bash
+npm run ingest:sources -- --source common-pile --limit 20
+npm run ingest:sources -- --source common-pile --offset 100 --limit 100
+npm run ingest:sources -- --source wikimedia --query "climate adaptation" --limit 20
+npm run ingest:sources -- --source openalex --query "climate adaptation" --limit 100
+npm run ingest:sources -- --source rss --limit 20
+```
+
+Add `--confirm-import` only after checking the preview and the reuse terms. OpenAlex imports use cursor pagination, default to 20 records, and allow up to 100,000 per run; a private OpenAlex API key is recommended for large imports because API budgets and request limits apply. Wikimedia requires an identifiable app name and contact URL or email in `WIKIMEDIA_USER_AGENT`; RSS feed entries require an explicit license declaration in `LICENSED_RSS_FEEDS`. Never put service credentials in a `NEXT_PUBLIC_` variable or paste them into chat.
+
+Public republication is a separate, deliberate operation. The publisher accepts only records whose source domain, license, attribution, and full text match the approved source policy; it adds visible source/license credit, uses existing Author accounts as republishers, and marks records `approved` only after the posts are verified. Short Wikimedia extracts are labeled as reference briefs. Preview first, then pass the exact approved count:
+
+```bash
+npm run publish:source-items
+npm run publish:source-items -- --confirm-publish --expected-count 135
+```
+
+This command republishes licensed source text; it does not create original reporting or guarantee search impressions. Check individual source notices for exceptions such as third-party images or media, which this workflow does not copy.
+
+Run the source-library and publishing tests with:
+
+```bash
+npm run test:source-library
+npm run test:source-publishing
+npm run test:feed-xml
+npm run test:seed-safety
+```
 
 ### 4. Run Development Server
 ```bash
@@ -106,43 +169,3 @@ npm run build
 
 ## License
 MIT License. Created by Ahmed Saffar.
-
-### Licensed source library and explicit republication
-
-Source imports stay private in `source_items` and start as `unreviewed`; importing never creates public posts. OpenAlex is CC0 metadata-only and is excluded from article publishing.
-
-- **Common Pile News:** accepts per-record CC BY/CC BY-SA metadata. Its dataset warns that individual license metadata can be inaccurate, so verify the original source before reuse.
-- **Wikimedia:** checks live edition rights, stores an attributed extract and revision link, and does not import media.
-- **OpenAlex:** stores bibliographic metadata only; abstracts and full text are not copied.
-- **RSS:** requires explicit reuse terms and attribution. The example feed is Global Voices CC BY 3.0; third-party media is excluded.
-
-Use the project's Session Pooler URL and CA certificate for the migration; TLS verification remains enabled. Set `SUPABASE_DB_SSL_CA` to the local CA path, then run:
-
-```bash
-npm run setup:source-library
-```
-
-Preview sources first; `--confirm-import` is required for private staging writes. `WIKIMEDIA_USER_AGENT`, `LICENSED_RSS_FEEDS`, and an OpenAlex API key for large imports belong in the private `.env`, never in a `NEXT_PUBLIC_` variable.
-
-```bash
-npm run ingest:sources -- --source common-pile --limit 20
-npm run ingest:sources -- --source wikimedia --query "software engineering" --limit 20
-npm run ingest:sources -- --source openalex --query "climate adaptation" --limit 100
-npm run ingest:sources -- --source rss --limit 20
-```
-
-Public republication is a separate, deliberate command. It accepts only validated source domains, licenses, attribution, and full text; it adds visible source/license credit, labels short Wikimedia extracts as reference briefs, and marks records approved only after the public posts are verified. OpenAlex metadata remains private. Preview first, then pass the exact authorized count:
-
-```bash
-npm run publish:source-items
-npm run publish:source-items -- --confirm-publish --expected-count 135
-```
-
-This publishes licensed source text, not original reporting, and does not guarantee search impressions. Check source-specific exceptions; this workflow copies no images or other media. If credentials were ever committed, rotate them with their providers; changing this template does not remove historical Git data.
-
-Run focused source checks with:
-
-```bash
-npm run test:source-library
-npm run test:source-publishing
-```

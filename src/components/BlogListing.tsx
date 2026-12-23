@@ -1,31 +1,64 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { postsAPI, categoriesAPI } from '../services/api';
 import { Clock, SlidersHorizontal, ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
 import SEOHead from './SEOHead';
 import Breadcrumbs from './Breadcrumbs';
 import { SkeletonCard } from './Skeleton';
+import type { ContentCategory, ContentPost } from '../lib/content-types';
+import { formatReadingTime } from '../lib/reading-time';
 
-export default function BlogListing() {
-  const searchParams = useSearchParams();
-  const [posts, setPosts] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalPosts, setTotalPosts] = useState(0);
+interface BlogListingProps {
+  initialPosts: ContentPost[];
+  initialCategories: ContentCategory[];
+  initialPage: number;
+  initialCategory: string;
+  initialSearch: string;
+  initialTotalPages: number;
+}
 
-  const page = parseInt(searchParams.get('page') || '1') || 1;
-  const category = searchParams.get('category') || '';
-  const search = searchParams.get('search') || '';
+export default function BlogListing({
+  initialPosts,
+  initialCategories,
+  initialPage,
+  initialCategory,
+  initialSearch,
+  initialTotalPages,
+}: BlogListingProps) {
+  const [posts, setPosts] = useState<ContentPost[]>(initialPosts);
+  const [categories, setCategories] = useState<ContentCategory[]>(initialCategories);
+  const [loading, setLoading] = useState(false);
+  const [totalPages, setTotalPages] = useState(initialTotalPages);
+  const [page, setPage] = useState(initialPage);
+  const [category, setCategory] = useState(initialCategory);
+  const [search, setSearch] = useState(initialSearch);
+  const didInitialFetch = useRef(false);
 
   useEffect(() => {
+    const syncFiltersFromUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      const requestedPage = Number.parseInt(params.get('page') || '1', 10);
+      setPage(Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
+      setCategory(params.get('category') || '');
+      setSearch(params.get('search') || '');
+    };
+
+    window.addEventListener('popstate', syncFiltersFromUrl);
+    return () => window.removeEventListener('popstate', syncFiltersFromUrl);
+  }, []);
+
+  useEffect(() => {
+    if (!didInitialFetch.current) {
+      didInitialFetch.current = true;
+      return;
+    }
+
     const fetchListingData = async () => {
       setLoading(true);
       try {
-        const params: any = {
+        const params: { page: number; limit: number; status: string; category?: string; search?: string } = {
           page,
           limit: 9,
           status: 'published'
@@ -37,15 +70,14 @@ export default function BlogListing() {
         if (postsRes.data.success) {
           setPosts(postsRes.data.posts);
           setTotalPages(postsRes.data.pages);
-          setTotalPosts(postsRes.data.total);
         }
 
         const catRes = await categoriesAPI.getCategories();
         if (catRes.data.success) {
           setCategories(catRes.data.categories);
         }
-      } catch (err: any) {
-        console.error('Failed to load posts listing:', err.message);
+      } catch (error) {
+        console.error('Failed to load posts listing:', error);
       } finally {
         setLoading(false);
       }
@@ -84,13 +116,16 @@ export default function BlogListing() {
         description={search ? `Search results for "${search}" in archives.` : 'Browse our collection of premium human-curated articles.'}
       />
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-2">
         <Breadcrumbs items={[{ label: 'Articles', href: '/posts' }]} />
-        <div className="border-b border-neutral-200/60 dark:border-neutral-800/60 pb-5">
-          <h1 className="text-3xl font-extrabold font-serif text-neutral-900 dark:text-neutral-50 tracking-tight">
+        <div className="border-b border-zinc-300 dark:border-zinc-700 pb-6">
+          <p className="mb-2 text-[10px] font-mono font-semibold uppercase tracking-[0.18em] text-editorial-accent dark:text-editorial-gold">
+            Bylines archive
+          </p>
+          <h1 className="text-4xl sm:text-5xl font-semibold font-serif text-neutral-900 dark:text-neutral-50 tracking-tight">
             {search ? 'Search Findings' : activeCategoryName || 'Publications Archive'}
           </h1>
-          <p className="text-xs text-neutral-500 dark:text-neutral-450 mt-1.5 max-w-2xl font-serif italic">
+          <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 mt-3 max-w-2xl font-serif">
             {search 
               ? `Displaying archive entries matching keyword "${search}".` 
               : `Explore critical reviews, longform literature digests, and reports published in ${activeCategoryName || 'all sections'}.`
@@ -100,13 +135,13 @@ export default function BlogListing() {
       </div>
 
       {/* Category Filter Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200/40 dark:border-neutral-800/40 pb-4">
+      <div className="flex flex-wrap items-center gap-2 border-b border-zinc-300 dark:border-zinc-700 pb-4">
         <span className="text-[10px] uppercase font-bold text-neutral-400 dark:text-neutral-500 mr-2 flex items-center">
           <SlidersHorizontal className="w-3.5 h-3.5 mr-1" /> Filters:
         </span>
         <button
           onClick={() => handleCategoryFilter('')}
-          className={`text-[11px] px-3.5 py-1 uppercase tracking-wider font-semibold border rounded-lg transition-all duration-200 ${
+          className={`text-[11px] px-3.5 py-1.5 tracking-wide font-semibold border rounded-full transition-colors ${
             !category 
               ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-black dark:border-neutral-100' 
               : 'bg-transparent text-neutral-605 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:border-neutral-450'
@@ -118,7 +153,7 @@ export default function BlogListing() {
           <button
             key={cat._id}
             onClick={() => handleCategoryFilter(cat.slug)}
-            className={`text-[11px] px-3.5 py-1 uppercase tracking-wider font-semibold border rounded-lg transition-all duration-200 flex items-center gap-1.5 ${
+            className={`text-[11px] px-3.5 py-1.5 tracking-wide font-semibold border rounded-full transition-colors flex items-center gap-1.5 ${
               category === cat.slug 
                 ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-black dark:border-neutral-100' 
                 : 'bg-transparent text-neutral-605 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:border-neutral-450'
@@ -134,7 +169,7 @@ export default function BlogListing() {
 
       {/* Grid of Articles */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-10">
           <SkeletonCard />
           <SkeletonCard />
           <SkeletonCard />
@@ -152,11 +187,11 @@ export default function BlogListing() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-10">
           {posts.map((post) => (
-            <article key={post._id} className="article-card flex flex-col group p-4 border border-zinc-100 dark:border-zinc-900 bg-white/50 dark:bg-zinc-950/20 rounded-2xl hover:border-zinc-200 dark:hover:border-zinc-800 transition-all duration-300">
+            <article key={post._id} className="article-card flex flex-col group border-t border-zinc-300 dark:border-zinc-700 pt-4">
               {post.featuredImage && (
-                <div className="overflow-hidden rounded-xl mb-4 aspect-[16/10] bg-neutral-100 dark:bg-neutral-900">
+                <div className="overflow-hidden rounded-md mb-4 aspect-[16/10] bg-neutral-100 dark:bg-neutral-900">
                   <Link href={`/post/${post.slug}`}>
                     <img
                       src={post.featuredImage}
@@ -172,7 +207,7 @@ export default function BlogListing() {
                   {post.category?.name}
                 </span>
                 <Link href={`/post/${post.slug}`} className="block">
-                  <h3 className="text-base font-bold leading-snug group-hover:text-editorial-accent dark:group-hover:text-editorial-gold transition-colors font-serif text-neutral-850 dark:text-neutral-100 line-clamp-2">
+                  <h3 className="text-lg font-semibold leading-snug group-hover:text-editorial-accent dark:group-hover:text-editorial-gold transition-colors font-serif text-neutral-900 dark:text-neutral-100 line-clamp-2">
                     {post.title}
                   </h3>
                 </Link>
@@ -190,7 +225,7 @@ export default function BlogListing() {
                 )}
                 <span className="font-bold text-neutral-650 dark:text-neutral-400">By {post.author?.name}</span>
                 <span>•</span>
-                <span className="flex items-center"><Clock className="w-3.5 h-3.5 mr-1 text-editorial-accent" /> {post.readingTime} min read</span>
+                <span className="flex items-center"><Clock className="w-3.5 h-3.5 mr-1 text-editorial-accent" /> {formatReadingTime(post.readingTime)}</span>
               </div>
             </article>
           ))}

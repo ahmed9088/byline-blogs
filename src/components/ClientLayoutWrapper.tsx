@@ -6,13 +6,14 @@ import Navbar from "./Navbar";
 import Footer from "./Footer";
 import ScrollToTop from "./ScrollToTop";
 import ReadingProgress from "./ReadingProgress";
-import LiveNotifications from "./LiveNotifications";
+import type { ContentCategory } from "../lib/content-types";
 
 interface ClientLayoutWrapperProps {
   children: React.ReactNode;
+  initialCategories: ContentCategory[];
 }
 
-export default function ClientLayoutWrapper({ children }: ClientLayoutWrapperProps) {
+export default function ClientLayoutWrapper({ children, initialCategories }: ClientLayoutWrapperProps) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
   const isArticle = pathname.startsWith("/post/");
@@ -26,7 +27,7 @@ export default function ClientLayoutWrapper({ children }: ClientLayoutWrapperPro
       {/* Thin reading progress bar — only shown on article pages */}
       {isArticle && <ReadingProgress />}
 
-      <Navbar />
+      <Navbar initialCategories={initialCategories} />
       <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 mt-[72px]">
         {children}
       </main>
@@ -34,7 +35,6 @@ export default function ClientLayoutWrapper({ children }: ClientLayoutWrapperPro
 
       {/* Global UI interactions */}
       <ScrollToTop />
-      <LiveNotifications />
     </>
   );
 }

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { newsletterAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { Mail, BookOpen, Send, Layers } from 'lucide-react';
+import { Send, Layers } from 'lucide-react';
 import BylinesLogo from './BylinesLogo';
 
 const Footer = () => {
@@ -42,43 +42,34 @@ const Footer = () => {
               <BylinesLogo size={28} />
             </Link>
             <p className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400 font-sans">
-              An independent publishing platform for stories, essays, and ideas across 15 curated editorial categories.
+              Independent reporting and considered essays on software, science, security, and the people building what comes next.
             </p>
-            <div className="flex space-x-3 text-neutral-400 dark:text-neutral-500">
-              <a href="#" className="hover:text-editorial-accent transition-colors text-[10px] uppercase font-bold tracking-widest">Twitter</a>
-              <span className="text-neutral-300 dark:text-neutral-800">•</span>
-              <a href="#" className="hover:text-editorial-accent transition-colors text-[10px] uppercase font-bold tracking-widest">LinkedIn</a>
-              <span className="text-neutral-300 dark:text-neutral-800">•</span>
-              <a href="#" className="hover:text-editorial-accent transition-colors text-[10px] uppercase font-bold tracking-widest">RSS Feed</a>
-            </div>
+            <Link href="/feed.xml" className="inline-flex text-xs font-semibold text-editorial-accent dark:text-editorial-gold hover:underline">
+              Follow the RSS feed
+            </Link>
           </div>
 
           {/* Column 2: Sections */}
           <div className="space-y-3.5">
             <h4 className="text-[10px] uppercase tracking-widest font-extrabold text-neutral-400 dark:text-neutral-500">
-              Publication Hubs
+              Explore
             </h4>
             <ul className="space-y-2 text-xs font-semibold text-neutral-600 dark:text-neutral-300">
               <li>
-                <Link href="/daily-news" className="hover:text-editorial-accent transition-colors flex items-center gap-1.5 text-editorial-accent dark:text-editorial-gold font-bold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Daily Wire Dispatches</span>
+                <Link href="/daily-news" className="hover:text-editorial-accent transition-colors">
+                  Latest dispatches
+                </Link>
+              </li>
+              <li>
+                <Link href="/posts" className="hover:text-editorial-accent transition-colors">
+                  Latest articles
                 </Link>
               </li>
               <li>
                 <Link href="/category" className="hover:text-editorial-accent transition-colors flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5 text-neutral-400" />
-                  <span>All 30 Knowledge Domains</span>
+                  <span>Browse topics</span>
                 </Link>
-              </li>
-              <li>
-                <Link href="/category/systems-engineering" className="hover:text-editorial-accent transition-colors">Systems Engineering</Link>
-              </li>
-              <li>
-                <Link href="/category/artificial-intelligence" className="hover:text-editorial-accent transition-colors">Artificial Intelligence</Link>
-              </li>
-              <li>
-                <Link href="/category/modern-design" className="hover:text-editorial-accent transition-colors">Modern Design</Link>
               </li>
             </ul>
           </div>
@@ -107,10 +98,10 @@ const Footer = () => {
           {/* Column 4: Newsletter */}
           <div className="space-y-3.5">
             <h4 className="text-[10px] uppercase tracking-widest font-extrabold text-neutral-400 dark:text-neutral-500">
-              Weekly Digest
+              Newsletter
             </h4>
             <p className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400 font-sans">
-              Receive premium analyses and latest articles directly to your inbox.
+              New writing, delivered when there is something worth sharing.
             </p>
             <form onSubmit={handleSubscribe} className="relative mt-2">
               <input
@@ -135,11 +126,10 @@ const Footer = () => {
 
         {/* Bottom Bar */}
         <div className="border-t border-neutral-150 dark:border-zinc-900 mt-12 pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-[10px] uppercase tracking-wider text-neutral-500 font-semibold">
-          <span>&copy; {new Date().getFullYear()} Byline. Rights to original content are reserved; third-party works follow their listed licenses.</span>
+          <span>&copy; {new Date().getFullYear()} Bylines Journal. Rights to original content are reserved; third-party works follow their listed licenses.</span>
           <div className="flex space-x-4">
             <Link href="/privacy-policy" className="hover:underline">Privacy</Link>
             <Link href="/terms-and-conditions" className="hover:underline">Terms</Link>
-            <Link href="#" className="hover:underline">Cookies</Link>
           </div>
         </div>
       </div>

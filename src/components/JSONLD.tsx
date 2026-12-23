@@ -1,8 +1,11 @@
 "use client";
 
 import React from 'react';
+import { SITE_URL } from '../lib/site';
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.bylines.dev';
+const BASE_URL = SITE_URL;
+const serializeJsonLd = (schema: object): string =>
+  JSON.stringify(schema).replace(/</g, '\\u003c');
 
 // 1. Organization Schema.org JSON-LD
 export function OrganizationJSONLD() {
@@ -31,7 +34,7 @@ export function OrganizationJSONLD() {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
     />
   );
 }
@@ -104,7 +107,7 @@ export function ArticleJSONLD({
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
     />
   );
 }
@@ -130,7 +133,7 @@ export function BreadcrumbJSONLD({ items }: { items: BreadcrumbItem[] }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
     />
   );
 }
@@ -156,7 +159,7 @@ export function WebSiteJSONLD() {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
     />
   );
 }
@@ -185,7 +188,7 @@ export function CollectionPageJSONLD({ name, description, url }: CollectionPageJ
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
     />
   );
 }

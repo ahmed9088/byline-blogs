@@ -8,10 +8,14 @@
     "build": "next build",
     "start": "next start",
     "seed": "node src/backend/seed.js",
+    "validate:engineering-articles": "node src/backend/seed_engineering_articles.js --validate-only",
+    "seed:engineering-articles": "node src/backend/seed_engineering_articles.js",
+    "test:seed-safety": "node --test src/backend/seed_safety.test.js",
     "setup:source-library": "node src/backend/setup_source_library.js",
     "ingest:sources": "node src/backend/ingest_sources.js",
     "test:source-library": "node --test src/backend/source_library/source_library.test.js",
     "test:source-publishing": "node --test src/backend/source_library/publisher.test.js",
+    "test:feed-xml": "node --test src/lib/xml.test.js",
     "publish:source-items": "node src/backend/publish_source_items.js"
   },
   "dependencies": {
@@ -31,6 +35,7 @@
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "express-rate-limit": "^7.2.0",
+    "fast-xml-parser": "^5.12.1",
     "framer-motion": "^12.42.2",
     "helmet": "^7.1.0",
     "joi": "^17.11.0",
@@ -50,8 +55,7 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "zod": "^4.4.3",
-    "zustand": "^5.0.14",
-    "fast-xml-parser": "^5.12.1"
+    "zustand": "^5.0.14"
   },
   "devDependencies": {
     "eslint": "^9",
